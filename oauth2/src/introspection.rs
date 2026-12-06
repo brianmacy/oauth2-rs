@@ -5,7 +5,7 @@ use crate::{
     RevocableToken, Scope, SyncHttpClient, TokenResponse, TokenType,
 };
 
-use jiff::{fmt::serde::timestamp::second::optional as ts_seconds_option, Timestamp};
+use jiff::Timestamp;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -14,6 +14,33 @@ use std::error::Error;
 use std::fmt::Debug;
 use std::future::Future;
 use std::marker::PhantomData;
+
+/// (De)serializes an optional timestamp as integer seconds since the Unix epoch.
+mod ts_seconds_option {
+    use jiff::Timestamp;
+    use serde::Serializer;
+
+    pub use jiff::fmt::serde::timestamp::second::optional::deserialize;
+
+    pub fn serialize<S>(timestamp: &Option<Timestamp>, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        match timestamp {
+            None => serializer.serialize_none(),
+            Some(timestamp) => {
+                // `Timestamp::as_second` truncates toward zero. Round pre-epoch timestamps with a
+                // fractional second down instead, as earlier releases of this crate did.
+                let secs = if timestamp.subsec_nanosecond() < 0 {
+                    timestamp.as_second() - 1
+                } else {
+                    timestamp.as_second()
+                };
+                serializer.serialize_some(&secs)
+            }
+        }
+    }
+}
 
 impl<
         TE,
@@ -620,6 +647,18 @@ mod tests {
         assert_eq!(response.exp, reparsed.exp);
         assert_eq!(response.iat, reparsed.iat);
         assert_eq!(response.nbf, reparsed.nbf);
+    }
+
+    #[test]
+    fn test_token_introspection_timestamps_serialize_rounding_down() {
+        let mut response = parse(r#"{"active":true}"#).unwrap();
+        response.set_exp(Some(Timestamp::new(1604073517, 999_999_999).unwrap()));
+        response.set_iat(Some(Timestamp::new(-1, -500_000_000).unwrap()));
+        response.set_nbf(Some(Timestamp::new(0, -1).unwrap()));
+        assert_eq!(
+            r#"{"active":true,"exp":1604073517,"iat":-2,"nbf":-1}"#,
+            serde_json::to_string(&response).unwrap()
+        );
     }
 
     #[test]
