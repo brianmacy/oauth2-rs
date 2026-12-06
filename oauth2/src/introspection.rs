@@ -656,6 +656,9 @@ mod tests {
         // 9999) are rejected rather than silently clamped.
         assert!(parse(&format!(r#"{{"active":true,"exp":{}}}"#, max + 1)).is_err());
         assert!(parse(&format!(r#"{{"active":true,"exp":{}}}"#, min - 1)).is_err());
+        assert_eq!(253402207200, max);
+        // 9999-12-31T23:59:59Z, a "never expires" sentinel used by some servers, is out of range.
+        assert!(parse(r#"{"active":true,"exp":253402300799}"#).is_err());
         assert!(parse(&format!(r#"{{"active":true,"exp":{}}}"#, u64::MAX)).is_err());
         assert!(parse(&format!(r#"{{"active":true,"exp":{}}}"#, i64::MIN)).is_err());
     }
