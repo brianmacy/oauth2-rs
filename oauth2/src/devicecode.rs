@@ -1206,4 +1206,67 @@ mod tests {
 
         assert_eq!(response.interval, default_devicecode_interval());
     }
+
+    #[test]
+    fn test_compute_timeout_adds_expires_in_to_current_time() {
+        let details = new_device_auth_details(20);
+        let start = Timestamp::from_second(1_000_000).unwrap();
+        let client = new_client();
+        let request = client
+            .exchange_device_access_token(&details)
+            .set_time_fn(move || start);
+
+        assert_eq!(
+            Timestamp::from_second(1_000_020).unwrap(),
+            request.compute_timeout::<std::io::Error>(None).unwrap()
+        );
+        // An explicit timeout overrides `expires_in`, and sub-second precision is preserved.
+        assert_eq!(
+            Timestamp::new(1_000_001, 500_000_000).unwrap(),
+            request
+                .compute_timeout::<std::io::Error>(Some(Duration::from_millis(1500)))
+                .unwrap()
+        );
+    }
+
+    #[test]
+    fn test_compute_timeout_before_unix_epoch() {
+        let details = new_device_auth_details(20);
+        let client = new_client();
+        let request = client
+            .exchange_device_access_token(&details)
+            .set_time_fn(|| Timestamp::from_second(-100).unwrap());
+
+        assert_eq!(
+            Timestamp::from_second(-80).unwrap(),
+            request.compute_timeout::<std::io::Error>(None).unwrap()
+        );
+    }
+
+    #[test]
+    fn test_compute_timeout_overflow() {
+        let details = new_device_auth_details(20);
+
+        // Durations that cannot be represented as a signed duration are rejected.
+        let client = new_client();
+        let request = client
+            .exchange_device_access_token(&details)
+            .set_time_fn(mock_time_fn());
+        match request.compute_timeout::<std::io::Error>(Some(Duration::from_secs(u64::MAX))) {
+            Err(RequestTokenError::Other(msg)) => {
+                assert!(msg.starts_with("failed to convert"), "{msg}")
+            }
+            other => panic!("unexpected result: {other:?}"),
+        }
+
+        // Timeouts past the maximum representable timestamp are rejected.
+        let client = new_client();
+        let request = client
+            .exchange_device_access_token(&details)
+            .set_time_fn(|| Timestamp::MAX);
+        match request.compute_timeout::<std::io::Error>(None) {
+            Err(RequestTokenError::Other(msg)) => assert_eq!("failed to calculate timeout", msg),
+            other => panic!("unexpected result: {other:?}"),
+        }
+    }
 }

@@ -595,4 +595,68 @@ mod tests {
             introspection_response.jti
         );
     }
+
+    type TestIntrospectionResponse = crate::basic::BasicTokenIntrospectionResponse;
+
+    fn parse(json: &str) -> Result<TestIntrospectionResponse, serde_json::Error> {
+        serde_json::from_str(json)
+    }
+
+    #[test]
+    fn test_token_introspection_timestamps_round_trip_as_integer_seconds() {
+        let response = parse(r#"{"active":true,"exp":1604073517,"iat":-1,"nbf":0}"#).unwrap();
+        assert_eq!(
+            Some(Timestamp::from_second(1604073517).unwrap()),
+            response.exp
+        );
+        assert_eq!(Some(Timestamp::from_second(-1).unwrap()), response.iat);
+        assert_eq!(Some(Timestamp::UNIX_EPOCH), response.nbf);
+
+        assert_eq!(
+            r#"{"active":true,"exp":1604073517,"iat":-1,"nbf":0}"#,
+            serde_json::to_string(&response).unwrap()
+        );
+        let reparsed = parse(&serde_json::to_string(&response).unwrap()).unwrap();
+        assert_eq!(response.exp, reparsed.exp);
+        assert_eq!(response.iat, reparsed.iat);
+        assert_eq!(response.nbf, reparsed.nbf);
+    }
+
+    #[test]
+    fn test_token_introspection_timestamps_absent_or_null() {
+        let response = parse(r#"{"active":true,"exp":null}"#).unwrap();
+        assert_eq!(None, response.exp);
+        assert_eq!(None, response.iat);
+        assert_eq!(None, response.nbf);
+        assert_eq!(
+            r#"{"active":true}"#,
+            serde_json::to_string(&response).unwrap()
+        );
+    }
+
+    #[test]
+    fn test_token_introspection_timestamps_reject_non_integer_forms() {
+        // As with the previous chrono `ts_seconds_option` implementation, only integer seconds
+        // are accepted.
+        assert!(parse(r#"{"active":true,"exp":1604073517.5}"#).is_err());
+        assert!(parse(r#"{"active":true,"exp":"1604073517"}"#).is_err());
+        assert!(parse(r#"{"active":true,"exp":"2020-10-30T15:58:37Z"}"#).is_err());
+    }
+
+    #[test]
+    fn test_token_introspection_timestamps_range() {
+        let max = Timestamp::MAX.as_second();
+        let min = Timestamp::MIN.as_second();
+
+        let response = parse(&format!(r#"{{"active":true,"exp":{max},"iat":{min}}}"#)).unwrap();
+        assert_eq!(Some(Timestamp::from_second(max).unwrap()), response.exp);
+        assert_eq!(Some(Timestamp::from_second(min).unwrap()), response.iat);
+
+        // Values outside the range supported by `jiff::Timestamp` (approximately years -9999 to
+        // 9999) are rejected rather than silently clamped.
+        assert!(parse(&format!(r#"{{"active":true,"exp":{}}}"#, max + 1)).is_err());
+        assert!(parse(&format!(r#"{{"active":true,"exp":{}}}"#, min - 1)).is_err());
+        assert!(parse(&format!(r#"{{"active":true,"exp":{}}}"#, u64::MAX)).is_err());
+        assert!(parse(&format!(r#"{{"active":true,"exp":{}}}"#, i64::MIN)).is_err());
+    }
 }
