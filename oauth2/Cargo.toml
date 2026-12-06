@@ -64,7 +64,7 @@ serde_path_to_error = "0.1.2"
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.2", features = ["js"] }
 # Use the JavaScript `Date` API for `Timestamp::now()` on wasm32-unknown-unknown, which otherwise
-# panics. This preserves the behavior of the previous `chrono` dependency's `wasmbind` feature.
+# panics. This preserves the wasm32 behavior of upstream's previous date/time dependency (see FORK.md).
 jiff = { version = "1.0", default-features = false, features = ["js"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

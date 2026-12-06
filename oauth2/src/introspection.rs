@@ -636,8 +636,7 @@ mod tests {
 
     #[test]
     fn test_token_introspection_timestamps_reject_non_integer_forms() {
-        // As with the previous chrono `ts_seconds_option` implementation, only integer seconds
-        // are accepted.
+        // As before the switch to jiff, only integer seconds are accepted.
         assert!(parse(r#"{"active":true,"exp":1604073517.5}"#).is_err());
         assert!(parse(r#"{"active":true,"exp":"1604073517"}"#).is_err());
         assert!(parse(r#"{"active":true,"exp":"2020-10-30T15:58:37Z"}"#).is_err());

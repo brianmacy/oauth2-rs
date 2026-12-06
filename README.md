@@ -8,10 +8,10 @@ An extensible, strongly-typed implementation of OAuth2
 
 > **Fork notice:** this is the `jiff` branch of
 > [brianmacy/oauth2-rs](https://github.com/brianmacy/oauth2-rs), a fork of
-> [ramosbugs/oauth2-rs](https://github.com/ramosbugs/oauth2-rs) that replaces the unmaintained
-> `chrono` dependency with [`jiff`](https://crates.io/crates/jiff). Timestamps in the public API
-> are `jiff::Timestamp` instead of `chrono::DateTime<Utc>`. It is not published to crates.io. See
-> [FORK.md](FORK.md) for details.
+> [ramosbugs/oauth2-rs](https://github.com/ramosbugs/oauth2-rs) that replaces an unmaintained
+> date/time dependency ([RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543))
+> with [`jiff`](https://crates.io/crates/jiff). Timestamps in the public API are
+> `jiff::Timestamp`. It is not published to crates.io. See [FORK.md](FORK.md) for details.
 
 Documentation is available on [docs.rs](https://docs.rs/oauth2). Release notes are available on [GitHub](https://github.com/ramosbugs/oauth2-rs/releases).
 
