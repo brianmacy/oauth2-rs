@@ -28,6 +28,7 @@ only the `repository` metadata points at this fork.
 | Replace `chrono` with `jiff` 1.x (commits cherry-picked from upstream PR #355 by Alexander van Saase, with `-x` provenance) | `chrono` is unmaintained (RUSTSEC-2026-0543) | [issue #351](https://github.com/ramosbugs/oauth2-rs/issues/351), [PR #355](https://github.com/ramosbugs/oauth2-rs/pull/355) |
 | Bump MSRV from 1.71 to 1.85; replace `Cargo-1.71.lock` with `Cargo-1.85.lock`; CI MSRV job uses 1.85.0 | `jiff` 1.x requires Rust 1.85; PR #355 did not update the MSRV | PR #355 follow-up |
 | Enable `jiff`'s `js` feature on `wasm32` targets | `chrono` was built with `wasmbind`, so the default device-flow clock worked on `wasm32-unknown-unknown`; without `js`, `Timestamp::now()` panics there | PR #355 follow-up |
+| Serialize `exp`/`iat`/`nbf` with floor semantics (keep `jiff`'s deserializer) | `jiff`'s `second::optional` serializer truncates pre-epoch fractional timestamps toward zero; the previous implementation rounded down | PR #355 follow-up |
 | Tests for timestamp (de)serialization and device-flow timeout arithmetic | Cover the reimplemented behavior: integer-second round trips, negative values, rejection of float/string forms, range limits, overflow | PR #355 follow-up |
 | CI: remove the `cargo audit --ignore RUSTSEC-2020-0159` chrono exemption | `chrono` is no longer a dependency | |
 | `deny.toml` with a strict policy | Enforce the goal of the fork (`cargo deny check`, `cargo deny --all-features check`) | |
