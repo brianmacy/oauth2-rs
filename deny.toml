@@ -1,0 +1,28 @@
+# Strict cargo-deny policy for this fork (see FORK.md). Both of these must pass:
+#   cargo deny check
+#   cargo deny --all-features check
+
+[advisories]
+version = 2
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+# Only the licenses actually required by the dependency tree (all targets, all features).
+allow = [
+    "Apache-2.0",
+    "BSD-3-Clause",        # subtle
+    "CDLA-Permissive-2.0", # webpki-roots
+    "ISC",                 # ring, rustls-webpki, untrusted
+    "MIT",
+    "Unicode-3.0",         # ICU crates used by idna
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

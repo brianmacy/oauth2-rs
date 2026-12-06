@@ -6,6 +6,13 @@
 An extensible, strongly-typed implementation of OAuth2
 ([RFC 6749](https://tools.ietf.org/html/rfc6749)).
 
+> **Fork notice:** this is the `jiff` branch of
+> [brianmacy/oauth2-rs](https://github.com/brianmacy/oauth2-rs), a fork of
+> [ramosbugs/oauth2-rs](https://github.com/ramosbugs/oauth2-rs) that replaces the unmaintained
+> `chrono` dependency with [`jiff`](https://crates.io/crates/jiff). Timestamps in the public API
+> are `jiff::Timestamp` instead of `chrono::DateTime<Utc>`. It is not published to crates.io. See
+> [FORK.md](FORK.md) for details.
+
 Documentation is available on [docs.rs](https://docs.rs/oauth2). Release notes are available on [GitHub](https://github.com/ramosbugs/oauth2-rs/releases).
 
 For authentication (e.g., single sign-on or social login) purposes, consider using the
@@ -13,6 +20,8 @@ For authentication (e.g., single sign-on or social login) purposes, consider usi
 this one.
 
 ## Minimum Supported Rust Version (MSRV)
+
+The MSRV for the `jiff` branch of this fork is Rust **1.85** (required by `jiff` 1.x).
 
 The MSRV for *5.1* and newer releases of this crate is Rust **1.71**.
 
